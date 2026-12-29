@@ -12,6 +12,8 @@ class Interrupted(Exception):
 
 
 class State(TypedDict, total=False):
+    cloud_requested: bool
+    prior_cloud: bool
     rid: str
     user: str
     scope: list
@@ -189,6 +191,11 @@ def respond(s):
             status="partial",
         )
     try:
+        if not s.get("cloud_requested") or (
+            s["previous"] and q != s["question"] and not s.get("prior_cloud")
+        ):
+            raise provider.Unavailable("仅限内网")
+        guard(s, True)
         content, usage = provider.generate(q, rows, s["rid"], lambda: guard(s, True))
         guard(s, True)
         if provider.verified(content, rows):

@@ -11,14 +11,19 @@ with sync_playwright() as p:
     browser = p.chromium.launch(
         channel="msedge" if os.name == "nt" else None, headless=True
     )
-    page = browser.new_page(viewport={"width": 1360, "height": 850})
+    record = os.getenv("RECORD_DEMO") == "1"
+    viewport = {"width": 1360, "height": 850}
+    options = (
+        dict(record_video_dir=str(out), record_video_size=viewport) if record else {}
+    )
+    page = browser.new_page(viewport=viewport, **options)
     page.set_default_timeout(9000)
     errors = []
     page.on("pageerror", lambda exc: errors.append(str(exc)))
     page.goto(base)
 
     def shot(n):
-        page.wait_for_timeout(350)
+        page.wait_for_timeout(3200 if record else 350)
         page.screenshot(path=out / (n + ".png"))
 
     a, b = Path("data/first-login.txt").read_text().split()
@@ -56,5 +61,8 @@ with sync_playwright() as p:
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
     page.get_by_text("想了解什么？").wait_for()
     assert not errors, errors
+    page.close()
+    if record:
+        page.video.save_as(out / "demo.webm")
     browser.close()
     print("Browser workflow passed")

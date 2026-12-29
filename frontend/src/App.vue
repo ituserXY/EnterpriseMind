@@ -118,6 +118,27 @@ async function signIn() {
     busy.value = false;
   }
 }
+async function rotate() {
+  const opts = {
+    inputType: "password",
+    cancelButtonText: "取消",
+    confirmButtonText: "继续",
+  };
+  const old = await ElMessageBox.prompt(
+    "请输入当前密码",
+    "修改密码",
+    opts,
+  ).catch(() => null);
+  if (!old) return;
+  const next = await ElMessageBox.prompt(
+    "新密码至少 12 位，修改后所有设备都需要重新登录",
+    "修改密码",
+    { ...opts, confirmButtonText: "更新密码" },
+  ).catch(() => null);
+  if (!next) return;
+  await api("/me/password", { current: old.value, replacement: next.value });
+  location.reload();
+}
 async function signOut() {
   await api("/sessions", undefined, "DELETE");
   location.reload();
@@ -179,6 +200,11 @@ function watchRun(id: string) {
         return;
       }
       messages.value.splice(-1, 1, r);
+    } catch {
+      if (current.value === id) {
+        close();
+        ElMessage.warning("连接中断，重新打开历史会话可查看结果");
+      }
     } finally {
       if (
         current.value === id &&
@@ -207,6 +233,7 @@ async function send(q: string) {
     const r = await api("/conversations/" + key + "/runs", {
       question: q,
       client_request_id: crypto.randomUUID(),
+      allow_cloud: Boolean(cloud.value),
     });
     if (key !== chat.value) return;
     question.value = "";
@@ -301,16 +328,26 @@ onUnmounted(close);
       <small class="over"><History />近期会话</small>
       <div class="chats">
         <div v-for="c in chats" :key="c.id" :class="{ chosen: chat === c.id }">
-          <button @click="openChat(c)">{{ c.title }}</button
-          ><button aria-label="删除会话" @click="remove(c)"><Trash2 /></button>
+          <button @click="openChat(c)">{{ c.title }}</button><button
+            aria-label="删除会话"
+            @click="remove(c)"
+          >
+            <Trash2 />
+          </button>
         </div>
         <p v-if="!chats.length">暂无历史会话</p>
       </div>
       <footer>
         <i>{{ user.login[0].toUpperCase() }}</i>
         <div>
-          <strong>{{ user.login }}</strong
-          ><small>{{
+          <strong
+            role="button"
+            title="修改密码"
+            tabindex="0"
+            style="cursor: pointer"
+            @click="rotate"
+            @keydown.enter="rotate"
+            >{{ user.login }}</strong><small>{{
             user.admin ? "系统管理员" : user.department || "成员"
           }}</small>
         </div>

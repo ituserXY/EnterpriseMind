@@ -102,7 +102,11 @@ def conversation(c, scope=None):
 
 
 def query(c, k, q):
-    params = {"question": q, "client_request_id": str(uuid.uuid4())}
+    params = {
+        "question": q,
+        "allow_cloud": True,
+        "client_request_id": str(uuid.uuid4()),
+    }
     path = f"/conversations/{k}/runs"
     r = post(c, path, **params)
     assert post(c, path, **params) == r
@@ -284,6 +288,7 @@ def test_cancel_and_revoke_during_generation(env, monkeypatch):
             f"/conversations/{k}/runs",
             question="上海普通员工住宿多少钱",
             client_request_id=str(uuid.uuid4()),
+            allow_cloud=True,
         )["run_id"]
         assert started.wait(8)
         return rid

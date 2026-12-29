@@ -123,6 +123,8 @@ def answer(rid, worker):
                 scope=conv["scope"],
                 question=r["question"],
                 previous=previous,
+                cloud_requested=r["status"] == "cloud_requested",
+                prior_cloud=bool(prev and prev["status"] == "answered"),
             )
         )
         with engine.begin() as c:

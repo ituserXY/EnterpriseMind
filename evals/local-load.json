@@ -1,0 +1,27 @@
+{
+  "cold": [
+    "done",
+    1188
+  ],
+  "1": {
+    "n": 30,
+    "success": 30,
+    "errors": [],
+    "p50_success_ms": 422.0,
+    "p95_success_ms": 453
+  },
+  "3": {
+    "n": 30,
+    "success": 30,
+    "errors": [],
+    "p50_success_ms": 422.0,
+    "p95_success_ms": 453
+  },
+  "6": {
+    "n": 30,
+    "success": 30,
+    "errors": [],
+    "p50_success_ms": 437.0,
+    "p95_success_ms": 828
+  }
+}

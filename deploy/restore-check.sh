@@ -8,7 +8,7 @@ sha256sum -c "$file.sha256"
 scratch=verify_$(date -u +%Y%m%d%H%M%S)
 tmp=$(mktemp)
 trap 'rm -f "$tmp"' EXIT
-age -d -i "$AGE_IDENTITY" -o "$tmp" "$file"
+age -d -i "$AGE_IDENTITY" "$file" > "$tmp"
 docker compose exec -T db createdb -U em_owner "$scratch"
 docker compose exec -T db pg_restore --exit-on-error --no-owner --no-acl -U em_owner -d "$scratch" < "$tmp"
 docker compose exec -T db psql -v ON_ERROR_STOP=1 -U em_owner -d "$scratch" <<'SQL'

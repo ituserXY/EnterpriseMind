@@ -1,5 +1,6 @@
 import asyncio, json, os, secrets, threading
 from collections import defaultdict, deque
+from uuid_utils import uuid7
 from contextlib import asynccontextmanager
 from pathlib import Path
 from fastapi import (
@@ -273,6 +274,25 @@ def login(payload: Login, req: Request, res: Response, c=DB):
 @api.delete("/sessions/current", status_code=204)
 def logout(req: Request, res: Response, c=DB, u=U):
     c.execute(delete(sessions).where(sessions.c.token == digest(req.cookies["em"])))
+    res.delete_cookie("em")
+
+
+class Rotation(Payload):
+    current: str = Field(min_length=1, max_length=256)
+    replacement: str = Field(min_length=12, max_length=256)
+
+
+@api.post("/me/password", status_code=204)
+def change_password(p: Rotation, res: Response, c=DB, u=U):
+    user = by(c, users, u["id"])
+    try:
+        ph.verify(user["password"], p.current)
+    except VerificationError:
+        fail(403, "原密码错误")
+    check(p.current != p.replacement, "新密码需要与原密码不同", 422)
+    edit(c, users, u["id"], password=ph.hash(p.replacement))
+    c.execute(delete(sessions).where(sessions.c.owner == u["id"]))
+    log(c, u["id"], "password.rotate", u["id"])
     res.delete_cookie("em")
 
 
@@ -554,6 +574,7 @@ class Conversation(Payload):
 
 
 class Ask(Payload):
+    allow_cloud: bool = False
     question: str = Field(min_length=1, max_length=600)
     client_request_id: str = Field(min_length=8, max_length=80)
     kb_ids: list[str] | None = None
@@ -698,14 +719,16 @@ def ask(key: str, p: Ask, c=DB, u=U):
             c.scalar(
                 select(func.count()).select_from(runs).where(runs.c.state == "queued")
             )
-            < int(os.getenv("MAX_QUEUE", "5")),
+            < int(os.getenv("MAX_QUEUE", "8")),
             "队列已满",
             429,
         )
         rid = add(
             c,
             runs,
+            id=str(uuid7()),
             conv=key,
+            status="cloud_requested" if p.allow_cloud else "local_requested",
             question=p.question,
             request=p.client_request_id,
             state="queued",

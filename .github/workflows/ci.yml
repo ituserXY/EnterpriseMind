@@ -58,6 +58,20 @@ jobs:
           docker compose config -q
           docker compose build api
           docker compose up -d --no-build
-          curl --retry 20 --retry-connrefused --retry-delay 3 --cacert deploy/tls/fullchain.pem -fsS https://localhost:8443/health/ready
+          curl --retry 20 --retry-all-errors --retry-delay 3 --cacert deploy/tls/fullchain.pem -fsS https://localhost:8443/health/ready
           python scripts/container_smoke.py
+          sudo apt-get update -qq
+          sudo apt-get install -y age
+          export AGE_IDENTITY="$RUNNER_TEMP/backup-id"
+          age-keygen -o "$AGE_IDENTITY"
+          export AGE_RECIPIENT=$(age-keygen -y "$AGE_IDENTITY")
+          sh deploy/backup.sh
+          sh deploy/restore-check.sh "$(ls backups/*.dump.age | head -1)"
           docker compose down
+      - name: Service diagnostics
+        if: failure()
+        run: |
+          docker ps -a --format 'table {{.Names}}\t{{.Status}}'
+          docker logs --tail 25 enterprisemind-gateway-1 || true
+          docker logs --tail 25 enterprisemind-api-1 || true
+          docker logs --tail 25 enterprisemind-worker-1 || true
