@@ -1,6 +1,6 @@
 # 接口与数据设计
 
-[返回开发方案](development-plan.md) · 目标契约，待实现后由 FastAPI 导出 OpenAPI 并纳入版本管理。
+[返回开发方案](development-plan.md) · 本页保留最初目标契约。当前字段和接口见 [OpenAPI 导出](openapi.json)，实现差异见[验证记录](verification.md)。
 
 ## 业务表和约束
 
