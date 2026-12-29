@@ -17,6 +17,8 @@ x-env: &env
   DATABASE_URL: postgresql+psycopg://em_app:${APP_DB_PASSWORD:?missing_app_password}@db/enterprise
   EMBEDDING_DIR: /srv/models/bge-small-zh-v1.5
   ENCODER: bge
+  RERANK_DIR: /srv/models/bge-reranker-base
+  RERANK_ENABLED: "${RERANK_ENABLED:-1}"
 services:
   db:
     image: pgvector/pgvector:pg16

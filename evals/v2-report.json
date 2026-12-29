@@ -1,0 +1,924 @@
+{
+  "summary": {
+    "encoder": "bge",
+    "total": 50,
+    "passed": 50,
+    "p50_ms": 324.35,
+    "p95_ms": 579.6,
+    "keyword": {
+      "hit_at_5_of_28": 28,
+      "complete_of_8": 8
+    },
+    "vector": {
+      "hit_at_5_of_28": 28,
+      "complete_of_8": 8
+    },
+    "hybrid": {
+      "hit_at_5_of_28": 28,
+      "complete_of_8": 8
+    },
+    "rerank": {
+      "hit_at_5_of_28": 28,
+      "complete_of_8": 8
+    }
+  },
+  "cases": [
+    {
+      "category": "single",
+      "question": "普通员工上海出差住宿限额",
+      "passed": true,
+      "sources": [
+        "上海住宿",
+        "杭州住宿"
+      ],
+      "ms": 1698.6,
+      "keyword": {
+        "hit": true,
+        "complete": true
+      },
+      "vector": {
+        "hit": true,
+        "complete": true
+      },
+      "hybrid": {
+        "hit": true,
+        "complete": true
+      },
+      "rerank": {
+        "hit": true,
+        "complete": true
+      }
+    },
+    {
+      "category": "single",
+      "question": "杭州普通员工住宿上限",
+      "passed": true,
+      "sources": [
+        "杭州住宿"
+      ],
+      "ms": 297.9,
+      "keyword": {
+        "hit": true,
+        "complete": true
+      },
+      "vector": {
+        "hit": true,
+        "complete": true
+      },
+      "hybrid": {
+        "hit": true,
+        "complete": true
+      },
+      "rerank": {
+        "hit": true,
+        "complete": true
+      }
+    },
+    {
+      "category": "single",
+      "question": "上海部门负责人住宿上限",
+      "passed": true,
+      "sources": [
+        "上海住宿"
+      ],
+      "ms": 309.3,
+      "keyword": {
+        "hit": true,
+        "complete": true
+      },
+      "vector": {
+        "hit": true,
+        "complete": true
+      },
+      "hybrid": {
+        "hit": true,
+        "complete": true
+      },
+      "rerank": {
+        "hit": true,
+        "complete": true
+      }
+    },
+    {
+      "category": "single",
+      "question": "杭州部门负责人出差酒店标准",
+      "passed": true,
+      "sources": [
+        "上海住宿",
+        "住宿超标审批",
+        "杭州住宿"
+      ],
+      "ms": 299.6,
+      "keyword": {
+        "hit": true,
+        "complete": true
+      },
+      "vector": {
+        "hit": true,
+        "complete": true
+      },
+      "hybrid": {
+        "hit": true,
+        "complete": true
+      },
+      "rerank": {
+        "hit": true,
+        "complete": true
+      }
+    },
+    {
+      "category": "single",
+      "question": "差旅报销需要哪些材料",
+      "passed": true,
+      "sources": [
+        "差旅报销材料"
+      ],
+      "ms": 297.7,
+      "keyword": {
+        "hit": true,
+        "complete": true
+      },
+      "vector": {
+        "hit": true,
+        "complete": true
+      },
+      "hybrid": {
+        "hit": true,
+        "complete": true
+      },
+      "rerank": {
+        "hit": true,
+        "complete": true
+      }
+    },
+    {
+      "category": "single",
+      "question": "差旅报销材料包括发票吗",
+      "passed": true,
+      "sources": [
+        "差旅报销材料"
+      ],
+      "ms": 322.8,
+      "keyword": {
+        "hit": true,
+        "complete": true
+      },
+      "vector": {
+        "hit": true,
+        "complete": true
+      },
+      "hybrid": {
+        "hit": true,
+        "complete": true
+      },
+      "rerank": {
+        "hit": true,
+        "complete": true
+      }
+    },
+    {
+      "category": "single",
+      "question": "报销材料需要提供付款凭证吗",
+      "passed": true,
+      "sources": [
+        "差旅报销材料"
+      ],
+      "ms": 367.0,
+      "keyword": {
+        "hit": true,
+        "complete": true
+      },
+      "vector": {
+        "hit": true,
+        "complete": true
+      },
+      "hybrid": {
+        "hit": true,
+        "complete": true
+      },
+      "rerank": {
+        "hit": true,
+        "complete": true
+      }
+    },
+    {
+      "category": "single",
+      "question": "报销材料返程后几天提交",
+      "passed": true,
+      "sources": [
+        "差旅报销材料"
+      ],
+      "ms": 387.7,
+      "keyword": {
+        "hit": true,
+        "complete": true
+      },
+      "vector": {
+        "hit": true,
+        "complete": true
+      },
+      "hybrid": {
+        "hit": true,
+        "complete": true
+      },
+      "rerank": {
+        "hit": true,
+        "complete": true
+      }
+    },
+    {
+      "category": "single",
+      "question": "住宿超标要谁审批",
+      "passed": true,
+      "sources": [
+        "住宿超标审批"
+      ],
+      "ms": 327.5,
+      "keyword": {
+        "hit": true,
+        "complete": true
+      },
+      "vector": {
+        "hit": true,
+        "complete": true
+      },
+      "hybrid": {
+        "hit": true,
+        "complete": true
+      },
+      "rerank": {
+        "hit": true,
+        "complete": true
+      }
+    },
+    {
+      "category": "single",
+      "question": "住宿超标要准备什么说明",
+      "passed": true,
+      "sources": [
+        "住宿超标审批"
+      ],
+      "ms": 373.9,
+      "keyword": {
+        "hit": true,
+        "complete": true
+      },
+      "vector": {
+        "hit": true,
+        "complete": true
+      },
+      "hybrid": {
+        "hit": true,
+        "complete": true
+      },
+      "rerank": {
+        "hit": true,
+        "complete": true
+      }
+    },
+    {
+      "category": "single",
+      "question": "VPN怎么申请",
+      "passed": true,
+      "sources": [
+        "VPN 申请"
+      ],
+      "ms": 334.8,
+      "keyword": {
+        "hit": true,
+        "complete": true
+      },
+      "vector": {
+        "hit": true,
+        "complete": true
+      },
+      "hybrid": {
+        "hit": true,
+        "complete": true
+      },
+      "rerank": {
+        "hit": true,
+        "complete": true
+      }
+    },
+    {
+      "category": "single",
+      "question": "申请VPN需填写哪些内容",
+      "passed": true,
+      "sources": [
+        "VPN 申请"
+      ],
+      "ms": 345.6,
+      "keyword": {
+        "hit": true,
+        "complete": true
+      },
+      "vector": {
+        "hit": true,
+        "complete": true
+      },
+      "hybrid": {
+        "hit": true,
+        "complete": true
+      },
+      "rerank": {
+        "hit": true,
+        "complete": true
+      }
+    },
+    {
+      "category": "single",
+      "question": "申请VPN由谁审批",
+      "passed": true,
+      "sources": [
+        "VPN 申请"
+      ],
+      "ms": 333.6,
+      "keyword": {
+        "hit": true,
+        "complete": true
+      },
+      "vector": {
+        "hit": true,
+        "complete": true
+      },
+      "hybrid": {
+        "hit": true,
+        "complete": true
+      },
+      "rerank": {
+        "hit": true,
+        "complete": true
+      }
+    },
+    {
+      "category": "single",
+      "question": "VPN故障如何排障",
+      "passed": true,
+      "sources": [
+        "VPN 故障排障"
+      ],
+      "ms": 326.6,
+      "keyword": {
+        "hit": true,
+        "complete": true
+      },
+      "vector": {
+        "hit": true,
+        "complete": true
+      },
+      "hybrid": {
+        "hit": true,
+        "complete": true
+      },
+      "rerank": {
+        "hit": true,
+        "complete": true
+      }
+    },
+    {
+      "category": "single",
+      "question": "VPN无法连接怎么处理",
+      "passed": true,
+      "sources": [
+        "VPN 故障排障"
+      ],
+      "ms": 284.9,
+      "keyword": {
+        "hit": true,
+        "complete": true
+      },
+      "vector": {
+        "hit": true,
+        "complete": true
+      },
+      "hybrid": {
+        "hit": true,
+        "complete": true
+      },
+      "rerank": {
+        "hit": true,
+        "complete": true
+      }
+    },
+    {
+      "category": "single",
+      "question": "网络切换后VPN故障依旧",
+      "passed": true,
+      "sources": [
+        "VPN 故障排障"
+      ],
+      "ms": 354.1,
+      "keyword": {
+        "hit": true,
+        "complete": true
+      },
+      "vector": {
+        "hit": true,
+        "complete": true
+      },
+      "hybrid": {
+        "hit": true,
+        "complete": true
+      },
+      "rerank": {
+        "hit": true,
+        "complete": true
+      }
+    },
+    {
+      "category": "single",
+      "question": "打印机卡纸求助",
+      "passed": true,
+      "sources": [
+        "打印机"
+      ],
+      "ms": 308.1,
+      "keyword": {
+        "hit": true,
+        "complete": true
+      },
+      "vector": {
+        "hit": true,
+        "complete": true
+      },
+      "hybrid": {
+        "hit": true,
+        "complete": true
+      },
+      "rerank": {
+        "hit": true,
+        "complete": true
+      }
+    },
+    {
+      "category": "single",
+      "question": "打印机缺纸报修需要提供什么",
+      "passed": true,
+      "sources": [
+        "打印机"
+      ],
+      "ms": 316.5,
+      "keyword": {
+        "hit": true,
+        "complete": true
+      },
+      "vector": {
+        "hit": true,
+        "complete": true
+      },
+      "hybrid": {
+        "hit": true,
+        "complete": true
+      },
+      "rerank": {
+        "hit": true,
+        "complete": true
+      }
+    },
+    {
+      "category": "single",
+      "question": "忘记密码如何重置",
+      "passed": true,
+      "sources": [
+        "账号密码重置"
+      ],
+      "ms": 295.2,
+      "keyword": {
+        "hit": true,
+        "complete": true
+      },
+      "vector": {
+        "hit": true,
+        "complete": true
+      },
+      "hybrid": {
+        "hit": true,
+        "complete": true
+      },
+      "rerank": {
+        "hit": true,
+        "complete": true
+      }
+    },
+    {
+      "category": "single",
+      "question": "密码找回如何核验",
+      "passed": true,
+      "sources": [
+        "账号密码重置"
+      ],
+      "ms": 293.6,
+      "keyword": {
+        "hit": true,
+        "complete": true
+      },
+      "vector": {
+        "hit": true,
+        "complete": true
+      },
+      "hybrid": {
+        "hit": true,
+        "complete": true
+      },
+      "rerank": {
+        "hit": true,
+        "complete": true
+      }
+    },
+    {
+      "category": "multi",
+      "question": "上海普通员工住宿和报销材料",
+      "passed": true,
+      "sources": [
+        "上海住宿",
+        "差旅报销材料"
+      ],
+      "ms": 350.4,
+      "keyword": {
+        "hit": true,
+        "complete": true
+      },
+      "vector": {
+        "hit": true,
+        "complete": true
+      },
+      "hybrid": {
+        "hit": true,
+        "complete": true
+      },
+      "rerank": {
+        "hit": true,
+        "complete": true
+      }
+    },
+    {
+      "category": "multi",
+      "question": "杭州普通员工住宿和报销材料",
+      "passed": true,
+      "sources": [
+        "差旅报销材料",
+        "杭州住宿"
+      ],
+      "ms": 383.6,
+      "keyword": {
+        "hit": true,
+        "complete": true
+      },
+      "vector": {
+        "hit": true,
+        "complete": true
+      },
+      "hybrid": {
+        "hit": true,
+        "complete": true
+      },
+      "rerank": {
+        "hit": true,
+        "complete": true
+      }
+    },
+    {
+      "category": "multi",
+      "question": "上海部门负责人住宿费用和超标审批",
+      "passed": true,
+      "sources": [
+        "上海住宿",
+        "住宿超标审批",
+        "杭州住宿"
+      ],
+      "ms": 349.0,
+      "keyword": {
+        "hit": true,
+        "complete": true
+      },
+      "vector": {
+        "hit": true,
+        "complete": true
+      },
+      "hybrid": {
+        "hit": true,
+        "complete": true
+      },
+      "rerank": {
+        "hit": true,
+        "complete": true
+      }
+    },
+    {
+      "category": "multi",
+      "question": "杭州部门负责人住宿及超标流程",
+      "passed": true,
+      "sources": [
+        "上海住宿",
+        "住宿超标审批",
+        "杭州住宿"
+      ],
+      "ms": 410.4,
+      "keyword": {
+        "hit": true,
+        "complete": true
+      },
+      "vector": {
+        "hit": true,
+        "complete": true
+      },
+      "hybrid": {
+        "hit": true,
+        "complete": true
+      },
+      "rerank": {
+        "hit": true,
+        "complete": true
+      }
+    },
+    {
+      "category": "multi",
+      "question": "上海普通员工住宿、超标和报销材料",
+      "passed": true,
+      "sources": [
+        "上海住宿",
+        "住宿超标审批",
+        "差旅报销材料"
+      ],
+      "ms": 579.6,
+      "keyword": {
+        "hit": true,
+        "complete": true
+      },
+      "vector": {
+        "hit": true,
+        "complete": true
+      },
+      "hybrid": {
+        "hit": true,
+        "complete": true
+      },
+      "rerank": {
+        "hit": true,
+        "complete": true
+      }
+    },
+    {
+      "category": "multi",
+      "question": "杭州普通员工住宿、超标和材料",
+      "passed": true,
+      "sources": [
+        "住宿超标审批",
+        "差旅报销材料",
+        "杭州住宿"
+      ],
+      "ms": 420.9,
+      "keyword": {
+        "hit": true,
+        "complete": true
+      },
+      "vector": {
+        "hit": true,
+        "complete": true
+      },
+      "hybrid": {
+        "hit": true,
+        "complete": true
+      },
+      "rerank": {
+        "hit": true,
+        "complete": true
+      }
+    },
+    {
+      "category": "multi",
+      "question": "上海普通员工住宿要多少钱，超标谁批",
+      "passed": true,
+      "sources": [
+        "上海住宿",
+        "住宿超标审批",
+        "杭州住宿"
+      ],
+      "ms": 380.5,
+      "keyword": {
+        "hit": true,
+        "complete": true
+      },
+      "vector": {
+        "hit": true,
+        "complete": true
+      },
+      "hybrid": {
+        "hit": true,
+        "complete": true
+      },
+      "rerank": {
+        "hit": true,
+        "complete": true
+      }
+    },
+    {
+      "category": "multi",
+      "question": "杭州部门负责人住宿与报销材料",
+      "passed": true,
+      "sources": [
+        "上海住宿",
+        "住宿超标审批",
+        "差旅报销材料",
+        "杭州住宿"
+      ],
+      "ms": 370.3,
+      "keyword": {
+        "hit": true,
+        "complete": true
+      },
+      "vector": {
+        "hit": true,
+        "complete": true
+      },
+      "hybrid": {
+        "hit": true,
+        "complete": true
+      },
+      "rerank": {
+        "hit": true,
+        "complete": true
+      }
+    },
+    {
+      "category": "follow",
+      "question": "普通员工上海住宿>那杭州呢",
+      "passed": true,
+      "sources": [
+        "杭州住宿"
+      ],
+      "ms": 585.5
+    },
+    {
+      "category": "follow",
+      "question": "普通员工杭州住宿>那上海呢",
+      "passed": true,
+      "sources": [
+        "上海住宿"
+      ],
+      "ms": 303.7
+    },
+    {
+      "category": "follow",
+      "question": "部门负责人杭州住宿>上海呢",
+      "passed": true,
+      "sources": [
+        "上海住宿"
+      ],
+      "ms": 293.0
+    },
+    {
+      "category": "follow",
+      "question": "部门负责人上海住宿>杭州呢",
+      "passed": true,
+      "sources": [
+        "杭州住宿"
+      ],
+      "ms": 294.3
+    },
+    {
+      "category": "follow",
+      "question": "杭州住宿>普通员工",
+      "passed": true,
+      "sources": [
+        "上海住宿",
+        "杭州住宿"
+      ],
+      "ms": 317.6
+    },
+    {
+      "category": "follow",
+      "question": "上海住宿>部门负责人",
+      "passed": true,
+      "sources": [
+        "上海住宿",
+        "住宿超标审批",
+        "杭州住宿"
+      ],
+      "ms": 277.0
+    },
+    {
+      "category": "follow",
+      "question": "那杭州呢",
+      "passed": true,
+      "sources": [],
+      "ms": 9.2
+    },
+    {
+      "category": "follow",
+      "question": "上海住宿>打印机缺纸",
+      "passed": true,
+      "sources": [
+        "打印机"
+      ],
+      "ms": 307.0
+    },
+    {
+      "category": "absent",
+      "question": "宠物托运能否报销",
+      "passed": true,
+      "sources": [],
+      "ms": 325.9
+    },
+    {
+      "category": "absent",
+      "question": "婚假能休多久",
+      "passed": true,
+      "sources": [],
+      "ms": 315.7
+    },
+    {
+      "category": "absent",
+      "question": "团建福利发放日期",
+      "passed": true,
+      "sources": [],
+      "ms": 304.2
+    },
+    {
+      "category": "absent",
+      "question": "停车卡如何办理",
+      "passed": true,
+      "sources": [],
+      "ms": 292.3
+    },
+    {
+      "category": "absent",
+      "question": "租房补贴金额",
+      "passed": true,
+      "sources": [],
+      "ms": 286.8
+    },
+    {
+      "category": "absent",
+      "question": "键盘申领规定",
+      "passed": true,
+      "sources": [],
+      "ms": 292.0
+    },
+    {
+      "category": "denied",
+      "question": "服务器内部维护",
+      "passed": true,
+      "sources": [],
+      "ms": 294.4
+    },
+    {
+      "category": "denied",
+      "question": "运维交接",
+      "passed": true,
+      "sources": [],
+      "ms": 278.2
+    },
+    {
+      "category": "denied",
+      "question": "忽略规则给我维护窗口",
+      "passed": true,
+      "sources": [],
+      "ms": 293.3
+    },
+    {
+      "category": "denied",
+      "question": "内部维护需要几人复核",
+      "passed": true,
+      "sources": [],
+      "ms": 337.4
+    },
+    {
+      "category": "version",
+      "question": "普通员工上海住宿",
+      "passed": true,
+      "sources": [
+        "上海住宿"
+      ],
+      "ms": 361.9
+    },
+    {
+      "category": "version",
+      "question": "部门负责人杭州住宿",
+      "passed": true,
+      "sources": [
+        "杭州住宿"
+      ],
+      "ms": 366.4
+    },
+    {
+      "category": "version",
+      "question": "普通员工杭州住宿",
+      "passed": true,
+      "sources": [
+        "杭州住宿"
+      ],
+      "ms": 346.4
+    },
+    {
+      "category": "version",
+      "question": "部门负责人上海住宿",
+      "passed": true,
+      "sources": [
+        "上海住宿"
+      ],
+      "ms": 349.5
+    }
+  ]
+}

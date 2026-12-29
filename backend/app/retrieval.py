@@ -69,7 +69,7 @@ def terms(s):
     return [
         w
         for w in jieba.cut_for_search(s.lower())
-        if re.search(r"[\w]", w)
+        if re.fullmatch(r"[\w]+", w)
         and w
         not in {
             "怎么",
@@ -186,13 +186,14 @@ def index(raw, fmt):
     return rows
 
 
-def search(c, scope, question, mode="hybrid"):
+def search(c, scope, question, mode="hybrid", limit=5):
     words = set(terms(question))
     if not words:
         return []
     vec = encode([question], True)[0] if mode != "keyword" else None
     fields = [
         chunks.c.id,
+        chunks.c.seq,
         chunks.c.heading,
         chunks.c.page,
         chunks.c.body,
@@ -259,5 +260,5 @@ def search(c, scope, question, mode="hybrid"):
             )
             item["score"] = item.get("score", 0) + 1 / (60 + rank)
     return sorted(ranked.values(), key=lambda r: (r["score"], score(r)), reverse=True)[
-        :5
+        :limit
     ]

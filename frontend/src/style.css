@@ -638,3 +638,48 @@ article {
     font-size: 11px;
   }
 }
+
+.version,
+.runstats strong {
+  background: #e2f5eb;
+  color: #14634b;
+  border-radius: 6px;
+  font-weight: 600;
+  padding: 3px 7px;
+  font-size: 11px;
+}
+.by,
+.runstats,
+.offline {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.runstats,
+.offline {
+  font-size: 12px;
+  color: #547365;
+}
+.runstats {
+  margin: -5px 0 12px;
+  gap: 12px;
+}
+.runstats .warning {
+  color: #9c531d;
+}
+.trace ol {
+  list-style: none;
+  border-left: 2px solid #cce7db;
+  padding-left: 14px;
+  line-height: 2.1;
+}
+.trace summary,
+.offline {
+  cursor: pointer;
+}
+.offline input {
+  width: auto;
+  margin: 0;
+  accent-color: #176349;
+}

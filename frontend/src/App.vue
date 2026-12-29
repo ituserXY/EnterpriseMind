@@ -67,12 +67,14 @@ const starters = [
 const selected = computed(() =>
   libs.value.filter((k) => !scope.value || scope.value === k.id),
 );
-const cloud = computed(
+const localOnly = ref(false);
+const eligible = computed(
   () =>
     user.value?.configured &&
     selected.value.length > 0 &&
-    selected.value.every((k) => k.cloud),
+    selected.value.every((k) => k.cloud && !k.restricted),
 );
+const cloud = computed(() => eligible.value && !localOnly.value);
 const name = computed(
   () => chats.value.find((c) => c.id === chat.value)?.title,
 );
@@ -273,7 +275,7 @@ onUnmounted(close);
   <div v-else-if="!user" class="signin">
     <section>
       <div class="brand">
-        <i><Layers3 /></i> EnterpriseMind
+        <i><Layers3 /></i> EnterpriseMind <span class="version">V2.0</span>
       </div>
       <div class="intro">
         <small>KNOWLEDGE WORKSPACE</small>
@@ -394,7 +396,31 @@ onUnmounted(close);
               <div class="bubble">{{ m.question }}</div>
               <div class="by">
                 <i><Layers3 /></i> EnterpriseMind
+                <span class="version">V2.0</span>
                 <small v-if="m.ms">{{ (m.ms / 1000).toFixed(1) }} s</small>
+              </div>
+              <div v-if="m.usage?.version" class="runstats">
+                <strong>{{
+                  m.usage.mode === "qwen"
+                    ? "千问生成 · 已复核"
+                    : m.usage.mode === "extract"
+                      ? "本地原文"
+                      : m.usage.mode === "clarify"
+                        ? "千问澄清"
+                        : "系统提示"
+                }}</strong>
+                <template v-if="m.usage.calls">
+                  <span>{{ m.usage.model }}</span><span
+                    >{{ m.usage.calls }} 次请求</span
+                  ><span
+                    >{{ m.usage.total_tokens }} tokens{{
+                      m.usage.unknown ? "（统计不完整）" : ""
+                    }}</span
+                  >
+                </template>
+                <span v-if="m.usage.fallback" class="warning"
+                  >降级原因 · {{ m.usage.fallback }}</span
+                >
               </div>
               <div v-if="m.answer" class="answer">{{ m.answer }}</div>
               <p v-else-if="m.state === 'failed' || m.state === 'cancelled'">
@@ -416,7 +442,14 @@ onUnmounted(close);
               <div v-if="m.answer" class="trace">
                 <details v-if="m.trace">
                   <summary>执行记录 · {{ m.trace.at(-1) }}</summary>
-                  <p v-for="t in m.trace">{{ t }}</p>
+                  <p v-if="m.usage?.intent">意图 · {{ m.usage.intent }}</p>
+                  <p v-if="m.usage?.calls">
+                    输入 {{ m.usage.prompt_tokens }} · 输出
+                    {{ m.usage.completion_tokens }} tokens
+                  </p>
+                  <ol>
+                    <li v-for="t in m.trace">{{ t }}</li>
+                  </ol>
                 </details>
                 <button @click="suggest(m)"><MessageCircleMore />反馈</button>
               </div>
@@ -447,6 +480,9 @@ onUnmounted(close);
                   <option value="">全部授权知识库</option>
                   <option v-for="k in libs" :value="k.id">{{ k.name }}</option>
                 </select>
+                <label v-if="eligible" class="offline"
+                  ><input v-model="localOnly" type="checkbox" />仅本地</label
+                >
                 <button
                   v-if="current"
                   class="send"
@@ -470,7 +506,9 @@ onUnmounted(close);
               >{{
                 cloud
                   ? "经脱敏的问题和允许外发的片段将发送至千问 AI 平台"
-                  : "当前仅检索内网资料"
+                  : selected.some((k) => k.restricted || !k.cloud)
+                    ? "范围含限内网资料，可单选已授权的知识库使用千问"
+                    : "当前仅检索内网资料"
               }}
               · 请以有效原文为准</small
             >

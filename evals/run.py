@@ -64,9 +64,10 @@ for line in cases:
             "ms": elapsed,
         }
         if kind in ["single", "multi"]:
-            for mode in ["keyword", "vector", "hybrid"]:
+            from backend.app import ranking
+            for mode in ['keyword','vector','hybrid','rerank']:
                 got = {
-                    r["heading"] for r in retrieval.search(c, scope, run["query"], mode)
+                    r["heading"] for r in (ranking.rank(run['query'],retrieval.search(c,scope,run['query'],limit=10))[0][:5] if mode=='rerank' else retrieval.search(c,scope,run['query'],mode))
                 }
                 record[mode] = {"hit": bool(wanted & got), "complete": wanted <= got}
         results.append(record)
@@ -77,7 +78,7 @@ report = {
     "p50_ms": statistics.median(latencies),
     "p95_ms": sorted(latencies)[47],
 }
-for mode in ["keyword", "vector", "hybrid"]:
+for mode in ['keyword','vector','hybrid','rerank']:
     report[mode] = {
         "hit_at_5_of_28": sum(r[mode]["hit"] for r in results if mode in r),
         "complete_of_8": sum(
@@ -87,7 +88,7 @@ for mode in ["keyword", "vector", "hybrid"]:
 print(report)
 print([r["question"] for r in results if not r["passed"]])
 os.chdir(root)
-Path("evals/report.json").write_text(
+Path("evals/v2-report.json").write_text(
     json.dumps({"summary": report, "cases": results}, ensure_ascii=False, indent=2)
     + "\n",
     encoding="utf8",

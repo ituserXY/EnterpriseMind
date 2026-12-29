@@ -1,0 +1,219 @@
+[
+  {
+    "question": "青屿天穹馆周末每场解说可容纳多少人？",
+    "answer": "青屿天穹馆周末每场投影解说限45人 [1]。",
+    "sources": [
+      "天穹馆参观预约"
+    ],
+    "ok": true,
+    "status": "answered",
+    "usage": {
+      "model": "qwen3.8-flash",
+      "calls": 3,
+      "total_tokens": 2642,
+      "prompt_tokens": 2420,
+      "completion_tokens": 222,
+      "unknown": 0,
+      "version": "2.0",
+      "mode": "qwen",
+      "verification": "1 项通过引文与模型复核",
+      "fallback": "",
+      "intent": "lookup",
+      "tools": [
+        {
+          "name": "search_knowledge",
+          "ms": 2391,
+          "count": 2
+        }
+      ],
+      "reranker": "BGE Reranker"
+    },
+    "trace": [
+      "意图与规划 · HTTP 200 · 1781 ms",
+      "识别意图 · lookup",
+      "BGE Reranker · 5 个候选",
+      "BGE Reranker · 5 个候选",
+      "search_knowledge · 2 条 · 2391 ms",
+      "证据评估 · HTTP 200 · 1515 ms",
+      "submit_answer · 1 项",
+      "逐条复核 · HTTP 200 · 1078 ms",
+      "1 项通过引文与模型复核"
+    ],
+    "ms": 6797
+  },
+  {
+    "question": "那第二场几点开始？",
+    "answer": "青屿天穹馆周末投影解说的第二场于14:20开始 [1]。",
+    "sources": [
+      "天穹馆参观预约"
+    ],
+    "ok": true,
+    "status": "answered",
+    "usage": {
+      "model": "qwen3.8-flash",
+      "calls": 3,
+      "total_tokens": 2632,
+      "prompt_tokens": 2420,
+      "completion_tokens": 212,
+      "unknown": 0,
+      "version": "2.0",
+      "mode": "qwen",
+      "verification": "1 项通过引文与模型复核",
+      "fallback": "",
+      "intent": "followup",
+      "tools": [
+        {
+          "name": "search_knowledge",
+          "ms": 577,
+          "count": 2
+        }
+      ],
+      "reranker": "BGE Reranker"
+    },
+    "trace": [
+      "意图与规划 · HTTP 200 · 1438 ms",
+      "识别意图 · followup",
+      "BGE Reranker · 5 个候选",
+      "BGE Reranker · 5 个候选",
+      "search_knowledge · 2 条 · 577 ms",
+      "证据评估 · HTTP 200 · 1703 ms",
+      "submit_answer · 1 项",
+      "逐条复核 · HTTP 200 · 1094 ms",
+      "1 项通过引文与模型复核"
+    ],
+    "ms": 4890
+  },
+  {
+    "question": "天穹馆的寄存柜在哪、多少钱？周末每场解说限几人？",
+    "answer": "青屿天穹馆的蓝色寄存柜位于东门外侧，每次寄存收取8元 [1]。\n寄存柜当日闭馆时清空 [1]。\n青屿天穹馆周末有两场投影解说，第一场上午十点开始，第二场14:20开始 [2]。\n周末每场投影解说限45人 [2]。",
+    "sources": [
+      "天穹馆寄存服务",
+      "天穹馆参观预约"
+    ],
+    "ok": true,
+    "status": "answered",
+    "usage": {
+      "model": "qwen3.8-flash",
+      "calls": 3,
+      "total_tokens": 2903,
+      "prompt_tokens": 2542,
+      "completion_tokens": 361,
+      "unknown": 0,
+      "version": "2.0",
+      "mode": "qwen",
+      "verification": "4 项通过引文与模型复核",
+      "fallback": "",
+      "intent": "lookup",
+      "tools": [
+        {
+          "name": "search_knowledge",
+          "ms": 500,
+          "count": 2
+        }
+      ],
+      "reranker": "BGE Reranker"
+    },
+    "trace": [
+      "意图与规划 · HTTP 200 · 1625 ms",
+      "识别意图 · lookup",
+      "BGE Reranker · 5 个候选",
+      "BGE Reranker · 5 个候选",
+      "search_knowledge · 2 条 · 500 ms",
+      "证据评估 · HTTP 200 · 2422 ms",
+      "submit_answer · 4 项",
+      "逐条复核 · HTTP 200 · 1078 ms",
+      "4 项通过引文与模型复核"
+    ],
+    "ms": 5702
+  },
+  {
+    "question": "青岩陶坊的试制釉片多久回收？",
+    "answer": "青岩陶坊每块试制釉片的留存期限为37天，期满后由材料管理员回收 [1]。",
+    "sources": [
+      "陶艺工坊手册"
+    ],
+    "ok": true,
+    "status": "answered",
+    "usage": {
+      "model": "qwen3.8-flash",
+      "calls": 3,
+      "total_tokens": 2504,
+      "prompt_tokens": 2309,
+      "completion_tokens": 195,
+      "unknown": 0,
+      "version": "2.0",
+      "mode": "qwen",
+      "verification": "1 项通过引文与模型复核",
+      "fallback": "",
+      "intent": "lookup",
+      "tools": [
+        {
+          "name": "search_knowledge",
+          "ms": 452,
+          "count": 1
+        }
+      ],
+      "reranker": "BGE Reranker"
+    },
+    "trace": [
+      "意图与规划 · HTTP 200 · 1391 ms",
+      "识别意图 · lookup",
+      "BGE Reranker · 5 个候选",
+      "BGE Reranker · 5 个候选",
+      "search_knowledge · 1 条 · 452 ms",
+      "证据评估 · HTTP 200 · 1625 ms",
+      "submit_answer · 1 项",
+      "逐条复核 · HTTP 200 · 1156 ms",
+      "1 项通过引文与模型复核"
+    ],
+    "ms": 4688
+  },
+  {
+    "question": "峡谷展厅的讲解器由哪家工厂制造？",
+    "answer": "当前授权资料不足以回答这个问题。可以换个问法或提交反馈。",
+    "sources": [],
+    "ok": true,
+    "status": "no_evidence",
+    "usage": {
+      "model": "qwen3.8-flash",
+      "calls": 3,
+      "total_tokens": 3014,
+      "prompt_tokens": 2815,
+      "completion_tokens": 199,
+      "unknown": 0,
+      "version": "2.0",
+      "mode": "system",
+      "verification": "未找到充分依据",
+      "fallback": "",
+      "intent": "lookup",
+      "tools": [
+        {
+          "name": "search_knowledge",
+          "ms": 719,
+          "count": 1
+        },
+        {
+          "name": "search_knowledge",
+          "ms": 235,
+          "count": 0
+        }
+      ],
+      "reranker": "BGE Reranker"
+    },
+    "trace": [
+      "意图与规划 · HTTP 200 · 1500 ms",
+      "识别意图 · lookup",
+      "BGE Reranker · 5 个候选",
+      "BGE Reranker · 5 个候选",
+      "BGE Reranker · 5 个候选",
+      "search_knowledge · 1 条 · 719 ms",
+      "证据评估 · HTTP 200 · 1500 ms",
+      "BGE Reranker · 5 个候选",
+      "search_knowledge · 0 条 · 235 ms",
+      "证据评估 · HTTP 200 · 1125 ms",
+      "submit_answer · 0 项",
+      "未找到充分依据"
+    ],
+    "ms": 5125
+  }
+]

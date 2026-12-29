@@ -46,7 +46,7 @@ jobs:
           python -m pytest -q
       - run: |
           python -m evals.run
-          python -c "import json; s=json.load(open('evals/report.json'))['summary']; assert s['passed']==s['total']==50"
+          python -c "import json; s=json.load(open('evals/v2-report.json'))['summary']; assert s['passed']==s['total']==50"
       - name: Compose smoke test with temporary credentials
         run: |
           export DB_OWNER_PASSWORD=$(openssl rand -hex 24)

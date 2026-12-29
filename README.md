@@ -1,14 +1,14 @@
-# EnterpriseMind
+# EnterpriseMind V2.0
 
 面向企业制度和 IT 支持的知识库应用。员工可以查询授权资料、核对引用并提交反馈。知识管理员负责校对和发布版本，系统管理员按人和知识库分配权限。系统默认只返回内网资料，启用千问 AI 平台后可基于授权证据生成回答。
 
-[部署与回滚](docs/release.md) · [验证记录](docs/verification.md) · [千问接入](docs/operations.md) · [OpenAPI](docs/openapi.json) · [持续集成](https://github.com/ituserXY/EnterpriseMind/actions)
+[V2 架构与实测](docs/v2.md) · [部署与回滚](docs/release.md) · [V1 验证记录](docs/verification.md) · [千问接入](docs/operations.md) · [OpenAPI](docs/openapi.json) · [持续集成](https://github.com/ituserXY/EnterpriseMind/actions)
 
-![企业知识问答界面](docs/workspace.png)
+![企业知识问答界面](docs/v2-workspace.png)
 
 ## 在 Windows 上运行
 
-使用 Python 3.12、Node.js 24 或更新版本、PowerShell 7。在仓库根目录运行。首次安装会下载依赖和经过摘要校验的 BGE 中文编码器。
+使用 Python 3.12、Node.js 24 或更新版本、PowerShell 7。在仓库根目录运行。首次安装会下载依赖和经过摘要校验的 BGE 中文编码器和本地交叉编码重排模型。
 
 ```powershell
 ./scripts/start.ps1 -Demo
@@ -31,7 +31,8 @@
 | --- | --- |
 | backend/app/main.py | FastAPI、Argon2id 登录、CSRF、权限校验、版本切换、SSE、反馈与审计 |
 | backend/app/retrieval.py | PDF 与 Markdown 解析、ONNX BGE、分词、向量与关键词排序融合 |
-| backend/app/agent.py | LangGraph 的规则规划、受控检索、补查、澄清、冲突检测与引用回答 |
+| backend/app/agent.py | LangGraph 流程、千问工具规划、多轮改写、补查和逐项证据复核 |
+| backend/app/tools.py、ranking.py | 函数调用参数校验与本地 BGE Reranker 重排 |
 | backend/app/provider.py | 千问 AI 平台 Chat Completions、脱敏、调用预算及异常降级 |
 | backend/app/worker.py | 数据库任务队列、租约、超时回收、取消及过期结果拦截 |
 | frontend/src | Vue 3、TypeScript、知识库问答、文档、反馈、成员授权和审计界面 |

@@ -71,7 +71,7 @@ async def lifespan(app):
 
 app = FastAPI(
     title="EnterpriseMind",
-    version="1.0.0",
+    version="2.0.0",
     lifespan=lifespan,
     docs_url=None if d.prod else "/docs",
     redoc_url=None,
@@ -355,7 +355,9 @@ class Policy(Payload):
 
 @api.get("/knowledge-bases")
 def libraries(c=DB, u=U):
-    return list(access(c, u["id"]).values())
+    libs=access(c,u['id'])
+    restricted=set(c.scalars(select(docs.c.kb).join(versions,docs.c.active==versions.c.id).where(docs.c.kb.in_(list(libs)),versions.c.local_only.is_(True))))
+    return [dict(g,restricted=g['id'] in restricted) for g in libs.values()]
 
 
 @api.get("/admin/libraries")

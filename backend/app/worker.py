@@ -108,14 +108,31 @@ def answer(rid, worker):
         with engine.connect() as c:
             r = by(c, runs, rid)
             conv = by(c, convs, r["conv"])
-            prev = one(
+            recent = allrows(
                 c,
                 select(runs)
                 .where(runs.c.conv == conv["id"], runs.c.state == "done")
                 .order_by(runs.c.created.desc(), runs.c.id.desc())
-                .limit(1),
+                .limit(4),
             )
-            previous = prev["query"] if prev and current(c, prev["id"]) else ""
+            previous = (
+                recent[0]["query"] if recent and current(c, recent[0]["id"]) else ""
+            )
+            history = []
+            for prior in recent:
+                if (prior["usage"] or {}).get("mode") not in (
+                    "qwen",
+                    "clarify",
+                ) or not current(c, prior["id"]):
+                    break
+                if prior["status"] == "need_clarification":
+                    history.append(
+                        prior["question"][:400] + " 待澄清 " + prior["answer"]
+                    )
+                    continue
+                if prior["status"] != "answered":
+                    break
+                history.append(prior["query"][:400])
         res = agent.graph.invoke(
             dict(
                 rid=rid,
@@ -124,7 +141,7 @@ def answer(rid, worker):
                 question=r["question"],
                 previous=previous,
                 cloud_requested=r["status"] == "cloud_requested",
-                prior_cloud=bool(prev and prev["status"] == "answered"),
+                history=list(reversed(history)),
             )
         )
         with engine.begin() as c:

@@ -1,4 +1,5 @@
 from pathlib import Path
+import json
 import os, secrets, time, uuid
 import pytest
 from fastapi.testclient import TestClient
@@ -201,6 +202,21 @@ def test_upload_publish(env):
     assert query(b, k, "停车费用")["status"] == "no_evidence"
 
 
+def tool_message(name, **payload):
+    return {
+        "tool_calls": [
+            {
+                "id": "sample",
+                "type": "function",
+                "function": {
+                    "name": name,
+                    "arguments": json.dumps(payload, ensure_ascii=False),
+                },
+            }
+        ]
+    }
+
+
 def test_policy_revocation_and_cloud(env, monkeypatch):
     a, b = env
     getlib = lambda: next(
@@ -213,11 +229,38 @@ def test_policy_revocation_and_cloud(env, monkeypatch):
 
     def fake(url, **args):
         calls.append(args["json"])
+        if len(calls) == 1:
+            msg = tool_message(
+                "search_knowledge",
+                intent="lookup",
+                standalone="上海普通员工住宿",
+                queries=["上海普通员工住宿"],
+            )
+        elif len(calls) == 2:
+            msg = tool_message(
+                "submit_answer",
+                status="answered",
+                claims=[
+                    dict(
+                        source=1,
+                        text="上海住宿上限500元",
+                        quote="普通员工每人每晚500元",
+                    )
+                ],
+            )
+        else:
+            msg = {
+                "content": json.dumps(
+                    dict(
+                        verdicts=[True], complete=True, conflict=False, missing_query=""
+                    )
+                )
+            }
         return provider.httpx.Response(
             200,
             json={
                 "id": "test-id",
-                "choices": [{"message": {"content": "上海住宿上限500元[1]。"}}],
+                "choices": [{"message": msg}],
                 "usage": {"total_tokens": 55},
             },
         )
@@ -231,9 +274,9 @@ def test_policy_revocation_and_cloud(env, monkeypatch):
     ).is_success
     result = query(b, k, q)
     assert result["status"] == "answered" and "13812345678" not in str(calls)
-    assert get(a, "/admin/metrics")["tokens"] == 55
+    assert get(a, "/admin/metrics")["tokens"] == 165
     monkeypatch.setenv("DAILY_CALL_LIMIT", "1")
-    assert query(b, k, q)["status"] == "extract" and len(calls) == 1
+    assert query(b, k, q)["status"] == "extract" and len(calls) == 3
     old = getlib()
     members = old["members"].copy()
     del members[get(b, "/me")["id"]]
@@ -308,7 +351,7 @@ def test_cancel_and_revoke_during_generation(env, monkeypatch):
     ).is_success
     resume.set()
     result = wait(b, "/runs/" + rid)
-    assert result["status"] == "extract" and "仅限内网" in result["trace"][-1]
+    assert result["status"] == "extract" and "仅限内网" in str(result["trace"])
 
 
 @pytest.mark.parametrize(
@@ -380,3 +423,69 @@ def test_pdf_and_invalid_input():
     assert result[0]["page"] == 1 and "Travel policy" in result[0]["body"]
     with pytest.raises(ValueError):
         retrieval.split(b"\0\0", "md")
+
+
+def test_bounds_and_numbers():
+    from backend.app import tools
+
+    for msg in [
+        tool_message("delete_document", source=1),
+        tool_message("read_context", source=0),
+        tool_message("read_context", source=1, kb="other"),
+        tool_message(
+            "search_knowledge", intent="lookup", standalone="Q", queries=["a" * 181]
+        ),
+    ]:
+        with pytest.raises(provider.Unavailable):
+            tools.parse(msg, ["read_context", "search_knowledge"])
+    for v in ["1.5元", "-1元", "11元"]:
+        assert not provider.verified("共1元[1]", [{"body": v}])
+    assert provider.verified("共1元[1]", [{"body": "共1 元"}])
+
+
+def test_review_rejects_wrong_subject(env, monkeypatch):
+    a, b = env
+    lib = next(k for k in get(a, "/admin/libraries") if k["name"] == "差旅报销")
+    k = conversation(b, [lib["id"]])
+    assert a.patch(
+        prefix + "/knowledge-bases/" + lib["id"] + "/cloud-policy",
+        json=dict(revision=lib["revision"], cloud_allowed=True, reason="合成测试"),
+    ).is_success
+    monkeypatch.setenv("DASHSCOPE_API_KEY", "test-only")
+    draft = tool_message(
+        "submit_answer",
+        status="answered",
+        claims=[dict(source=1, text="船票上限500元", quote="普通员工每人每晚500元")],
+    )
+    reject = {
+        "content": json.dumps(
+            dict(verdicts=[False], complete=False, conflict=False, missing_query="")
+        )
+    }
+    msgs = iter(
+        [
+            tool_message(
+                "search_knowledge",
+                intent="lookup",
+                standalone="上海普通员工住宿",
+                queries=["上海普通员工住宿"],
+            ),
+            tool_message("read_context", source=1),
+            draft,
+            reject,
+            draft,
+            reject,
+        ]
+    )
+
+    def fake(url, **args):
+        return provider.httpx.Response(
+            200,
+            json={"choices": [{"message": next(msgs)}], "usage": {"total_tokens": 8}},
+        )
+
+    monkeypatch.setattr(provider.httpx, "post", fake)
+    r = query(b, k, "上海普通员工住宿多少钱")
+    assert r["status"] == "extract" and "船票" not in r["answer"]
+    assert r["usage"]["calls"] == 6 and r["usage"]["fallback"] == "存在无依据结论"
+    assert r["usage"]["tools"][1]["name"] == "read_context"

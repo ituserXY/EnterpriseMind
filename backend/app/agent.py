@@ -1,10 +1,23 @@
-"""Bounded retrieval graph. Model output never authorizes actions."""
+"""A bounded tool loop with independent claim verification and fail-closed fallback."""
 
-import re
+import re, os, json, time
 from typing import TypedDict
 from langgraph.graph import StateGraph, START, END
-from . import retrieval, provider
-from .db import engine, access, by, runs, docs, one, select, convs
+from sqlalchemy import select
+from . import retrieval, ranking, provider, tools
+from .db import (
+    engine,
+    access,
+    by,
+    runs,
+    docs,
+    versions,
+    chunks,
+    one,
+    allrows,
+    convs,
+    now,
+)
 
 
 class Interrupted(Exception):
@@ -13,33 +26,35 @@ class Interrupted(Exception):
 
 class State(TypedDict, total=False):
     cloud_requested: bool
-    prior_cloud: bool
     rid: str
     user: str
     scope: list
     question: str
     previous: str
+    history: list
     query: str
-    steps: list
     rows: list
     trace: list
     answer: str
     usage: dict
     status: str
+    turn: object
+    route: str
 
 
-def guard(s, cloud=False):
+def guard(s, cloud=False, rows=()):
     with engine.connect() as c:
         run = by(c, runs, s["rid"])
         allowed = access(c, s["user"])
         if (
             not run
             or run["state"] != "running"
+            or run["lease"] < now()
             or by(c, convs, run["conv"])["deleted"]
             or not set(s["scope"]) <= allowed.keys()
         ):
             raise Interrupted()
-        for row in s.get("rows", []):
+        for row in rows:
             if not one(
                 c,
                 select(docs.c.id).where(
@@ -49,175 +64,445 @@ def guard(s, cloud=False):
                 raise Interrupted()
         if cloud and (
             any(not allowed[k]["cloud"] for k in s["scope"])
-            or any(r["local_only"] for r in s["rows"])
+            or any(r["local_only"] for r in rows)
         ):
             raise provider.Unavailable("仅限内网")
+        if cloud and one(
+            c,
+            select(versions.c.id)
+            .join(docs, docs.c.active == versions.c.id)
+            .where(docs.c.kb.in_(s["scope"]), versions.c.local_only.is_(True))
+            .limit(1),
+        ):
+            raise provider.Unavailable("选中范围含限制外发版本")
 
 
 def rewrite(q, prev):
+    """Offline reference resolution. It does not infer domain-specific policies."""
     q = q.strip()
-    if re.fullmatch(
-        r"(那|换成|如果是)?(杭州|上海|北京|广州|深圳)(呢|的话)?[？?。]*", q
-    ):
-        if not prev or not re.search("住宿|出差|酒店", prev):
-            return ""
-        city = re.search("杭州|上海|北京|广州|深圳", q)[0]
-        return re.sub("杭州|上海|北京|广州|深圳", "", prev)[:400] + " " + city
-    if q.strip("。？！?") in ["普通员工", "部门负责人", "主管", "普通员工呢"]:
-        return (prev + " " + q)[:600] if prev else ""
-    if "酒店" in q:
-        q += " 住宿"
-    return q
+    m = re.fullmatch(r"(?:那|那么|换成|如果是)?(.{1,25}?)呢[？?。]*", q)
+    if not m:
+        return q
+    if not prev:
+        return ""
+    import jieba.posseg as pos
+
+    replacement = m[1]
+    target = next(
+        (w.flag for w in pos.cut(replacement) if w.flag in ("ns", "nr", "nt", "eng")),
+        None,
+    )
+    if target:
+        for w in pos.cut(prev):
+            if w.flag == target:
+                return prev.replace(w.word, replacement)[:600]
+    return (replacement + " " + prev)[:600]
 
 
-def plan(s):
-    guard(s)
-    query = rewrite(s["question"], s["previous"])
-    steps = [query] if query else []
-    if re.search("材料|清单", query) and "住宿" in query:
-        steps.append("差旅报销材料清单")
-    if (
-        "超标" in query
-        and "住宿" in query
-        and re.search("上海|杭州|北京|广州|深圳|材料|上限|费用", query)
-    ):
-        steps.append("超标住宿审批流程")
-    return {
-        "query": query,
-        "steps": steps,
-        "trace": [f"分析问题 · {len(steps)} 项查询"],
-    }
+def distinct(rows):
+    return list({r["id"]: r for r in rows}.values())
 
 
-def retrieve(s):
-    seen = {}
-    trace = s["trace"].copy()
-    for q in s["steps"]:
-        guard(s)
+def local_conflict(q, rows):
+    # Compare like-for-like numeric clauses in different documents, not arbitrary figures.
+    facts = {}
+    tokens = set(retrieval.terms(q))
+    for row in rows:
+        for part in re.split("[，,。；\\n]", row["body"]):
+            m = re.fullmatch(r"([^\d]{2,50})(\d+(?:\.\d+)?)([^\d]{1,8})", part.strip())
+            if not m or not tokens.intersection(retrieval.terms(part)):
+                continue
+            key = (
+                frozenset(
+                    tokens.intersection(retrieval.terms(row["heading"] + " " + part))
+                ),
+                m[1][-2:],
+                m[3],
+            )
+            if (
+                key in facts
+                and facts[key][0] != row["version"]
+                and facts[key][1] != m[2]
+            ):
+                return True
+            facts[key] = (row["version"], m[2])
+    return False
+
+
+def compact(v):
+    return json.dumps(v, ensure_ascii=False, separators=(",", ":"))
+
+
+def indexed(items):
+    return list(enumerate(items, 1))
+
+
+class Turn:
+    def __init__(self, s):
+        self.s = s
+        self.query = rewrite(s["question"], s.get("previous", ""))
+        self.rows = []
+        self.events = []
+        self.lookups = []
+        self.actions = []
+        self.intent = ""
+        self.draft = None
+        self.reviewed = 0
+        self.reason = ""
+        self.context_read = False
+        self.exhausted = False
+        self.fallback = ""
+        self.session = provider.Session(s["rid"], lambda: guard(s, True, self.rows))
+        self.session.timings = self.events
+
+    def output(self, status, answer, rows, check="未生成", mode="system"):
+        guard(self.s, False, rows)
+        usage = dict(
+            self.session.usage,
+            version="2.0",
+            mode=mode,
+            verification=check,
+            fallback=self.fallback,
+            intent=self.intent,
+            tools=self.actions,
+            reranker=self.ranker if hasattr(self, "ranker") else "",
+        )
+        if not usage["calls"]:
+            usage["model"] = None
+        return dict(
+            status=status,
+            answer=answer,
+            rows=rows,
+            query=self.query,
+            usage=usage,
+            trace=self.events + [check],
+            route="end",
+        )
+
+    def record(self, name, start, count):
+        ms = int((time.monotonic() - start) * 1000)
+        self.actions.append(dict(name=name, ms=ms, count=count))
+        self.events.append(f"{name} · {count} 条 · {ms} ms")
+
+    def search(self, q):
+        guard(self.s)
         with engine.connect() as c:
-            rows = retrieval.search(c, s["scope"], q)
-        hits = filter_hits(rows, q)
-        if not hits and not any("补检" in x for x in trace):
-            with engine.connect() as c:
-                hits = filter_hits(retrieval.search(c, s["scope"], q, "keyword"), q)
-            trace.append("关键词补检")
-        trace.append(f"检索 · {len(hits)} 条匹配")
-        for r in hits[:2]:
-            seen[r["id"]] = r
-    return {"rows": list(seen.values())[:5], "trace": trace}
+            rows = retrieval.search(c, self.s["scope"], q, limit=10)
+        ranked, self.ranker = ranking.rank(q, rows)
+        self.events.append(f"{self.ranker} · {len(ranked)} 个候选")
+        return ranked
 
+    def lookup(self, queries):
+        start = time.monotonic()
+        batch = []
+        for q in queries:
+            if q in self.lookups or len(self.lookups) >= 4:
+                continue
+            self.lookups.append(q)
+            hits = self.search(q)
+            batch.append(
+                [r for r in hits if r["relevance"] >= 0.16 or r["overlap"] >= 0.5][:3]
+            )
+        if not batch:
+            self.exhausted = True
+            return
+        pooled = [rr[j] for j in range(3) for rr in batch if j < len(rr)]
+        old = len(self.rows)
+        self.rows = distinct(self.rows + pooled)[:12]
+        self.record("search_knowledge", start, len(self.rows) - old)
+        if len(self.actions) > 1 and len(self.rows) == old:
+            self.exhausted = True
 
-def filter_hits(rows, q):
-    tokens = {w for w in retrieval.terms(q) if len(w) > 1}
-    anchors = set(
-        re.findall(
-            r"上海|杭州|广州|深圳|北京|宠物|托运|VPN|住宿|年假|婚假|密码|打印机|键盘|报销|发票|病假|工资|门禁|邮箱|停车|餐补|调休|补卡|福利|机票|高铁|团建|租房|加班|培训|排障|故障|申请|超标|材料",
-            q,
-            re.I,
+    def neighbors(self, n):
+        start = time.monotonic()
+        if n > len(self.rows) or self.context_read:
+            raise provider.Unavailable("引用越界或上下文读取超限")
+        self.context_read = True
+        r = self.rows[n - 1]
+        guard(self.s, True, self.rows)
+        with engine.connect() as c:
+            nearby = allrows(
+                c,
+                select(
+                    chunks.c.id,
+                    chunks.c.body,
+                    chunks.c.heading,
+                    chunks.c.seq,
+                    chunks.c.page,
+                ).where(
+                    chunks.c.version == r["version"],
+                    chunks.c.seq.in_([r["seq"] - 1, r["seq"] + 1]),
+                ),
+            )
+        old = len(self.rows)
+        self.rows = distinct(self.rows + [{**r, **item} for item in nearby])[:12]
+        self.record("read_context", start, len(self.rows) - old)
+
+    def evidence(self):
+        return [
+            dict(
+                id=i,
+                heading=provider.scrub(r["heading"].strip()),
+                body=provider.scrub(r["body"]),
+            )
+            for i, r in indexed(self.rows)
+        ]
+
+    def messages(self):
+        return [
+            {"role": "system", "content": tools.SYSTEM},
+            {
+                "role": "user",
+                "content": compact(
+                    {
+                        "question": provider.scrub(self.s["question"]),
+                        "recent_approved_queries": [
+                            provider.scrub(q) for q in self.s.get("history", [])
+                        ],
+                        "searched": self.lookups,
+                        "evidence": self.evidence(),
+                        "revision": self.reason,
+                        "instruction": "已完成补查，禁止再搜索。只调用submit_answer，无直接依据返回no_evidence和空claims。"
+                        if self.exhausted
+                        else "请评估是否需要更多依据。",
+                    }
+                ),
+            },
+        ]
+
+    def decide(self):
+        if not self.lookups:
+            names = ["search_knowledge", "clarify"]
+        else:
+            names = ["submit_answer", "clarify"]
+            if len(self.actions) < 3 and len(self.rows) < 12:
+                if len(self.lookups) < 4:
+                    names += ["search_knowledge"]
+                if self.rows and not self.context_read:
+                    names += ["read_context"]
+        if self.exhausted:
+            names = ["submit_answer"]
+        msg = self.session.request(
+            "意图与规划" if not self.lookups else "证据评估",
+            self.messages(),
+            tools.specifications(names),
         )
-    )
+        try:
+            name, args = tools.parse(msg, names)
+        except provider.Unavailable:
+            if not self.exhausted:
+                raise
+            return self.output(
+                "no_evidence",
+                "补充检索后仍未获得可以核实的结论。",
+                [],
+                "未通过证据检查",
+            )
+        if name == "clarify":
+            if re.search(
+                r"\d|https?:|[\[\]]", args.question
+            ) or not args.question.endswith(("？", "?")):
+                raise provider.Unavailable("澄清格式异常")
+            self.events.append("clarify · 需补充条件")
+            return self.output(
+                "need_clarification", args.question, [], "等待补充条件", "clarify"
+            )
+        if name == "search_knowledge":
+            if not self.intent:
+                self.intent = args.intent
+                self.query = provider.scrub(args.standalone)
+                self.events.append("识别意图 · " + args.intent)
+            self.lookup([provider.scrub(q.strip()) for q in args.queries])
+            return dict(route="decide")
+        if name == "read_context":
+            self.neighbors(args.source)
+            return dict(route="decide")
+        self.events.append(f"submit_answer · {len(args.claims)} 项")
+        self.draft = args
+        if args.status == "no_evidence" or not args.claims:
+            if (
+                not self.exhausted
+                and len(self.actions) < 2
+                and self.query not in self.lookups
+                and len(self.lookups) < 4
+            ):
+                self.lookup([self.query])
+                return dict(route="decide")
+            return self.output(
+                "no_evidence",
+                "当前授权资料不足以回答这个问题。可以换个问法或提交反馈。",
+                [],
+                "未找到充分依据",
+            )
+        return dict(route="verify")
 
-    def relevance(r):
-        txt = (r["heading"] + " " + r["body"]).lower()
-        hits = sum(w.lower() in txt for w in anchors)
-        key = sum(w in txt for w in tokens)
-        if anchors and not hits:
-            return 0
-        if not anchors and key < max(1, len(tokens) * 0.4):
-            return 0
-        if any(
-            w in q and w not in txt
-            for w in ("上海", "杭州", "北京", "深圳", "广州", "宠物", "托运")
+    def retry(self, reason, query=""):
+        if self.reviewed >= 2 or self.session.usage["calls"] > 4:
+            raise provider.Unavailable(reason)
+        self.events.append("重新检查 · " + reason)
+        self.reason = reason + "。请只提交可核实的结论，引用正文连续原句。"
+        if (
+            query
+            and query not in self.lookups
+            and len(self.lookups) < 4
+            and len(self.actions) < 3
         ):
-            return 0
-        return 4 * hits + key + float(r["score"])
+            self.lookup([provider.scrub(query)])
+        return dict(route="decide")
 
-    ranked = sorted([r for r in rows if relevance(r) > 0], key=relevance, reverse=True)
-    if not ranked:
-        return []
-    threshold = relevance(ranked[0]) * 0.65
-    return [r for r in ranked if relevance(r) >= threshold]
+    def verify(self):
+        self.reviewed += 1
+        claims = self.draft.claims
+        evidence = self.evidence()
+        for claim in claims:
+            if claim.source > len(evidence) or re.search(
+                r"\[\d+\]|https?://", claim.text
+            ):
+                return self.retry("证据编号不合法")
+            row = evidence[claim.source - 1]
+            if ranking.norm(claim.quote) not in ranking.norm(
+                row["body"]
+            ) or ranking.norm(claim.quote) not in ranking.norm(
+                self.rows[claim.source - 1]["body"]
+            ):
+                return self.retry("引文没有逐字匹配")
+            if not provider.verified(
+                re.sub("[。！？]", "", claim.text) + "[1]", [{"body": claim.quote}]
+            ):
+                return self.retry("数值或单位缺少依据")
+        msg = self.session.request(
+            "逐条复核",
+            [
+                {"role": "system", "content": tools.AUDIT},
+                {
+                    "role": "user",
+                    "content": compact(
+                        {
+                            "question": provider.scrub(self.s["question"]),
+                            "standalone": self.query,
+                            "claims": [
+                                {
+                                    "text": provider.scrub(a.text),
+                                    "source": a.source,
+                                    "quote": provider.scrub(a.quote),
+                                }
+                                for a in claims
+                            ],
+                            "evidence": evidence,
+                        }
+                    ),
+                },
+            ],
+        )
+        try:
+            review = tools.Review.model_validate_json(msg.get("content", ""))
+        except (ValueError, TypeError) as e:
+            raise provider.Unavailable("复核格式异常") from e
+        status = self.draft.status
+        if len(review.verdicts) != len(claims) or not all(review.verdicts):
+            return self.retry("存在无依据结论", review.missing_query)
+        if review.conflict != (status == "conflict") or (
+            review.conflict and len({a.source for a in claims}) < 2
+        ):
+            return self.retry("冲突证据未完整列出", review.missing_query)
+        if not review.complete and status == "answered":
+            if self.reviewed < 2 and self.session.usage["calls"] <= 4:
+                return self.retry("回答覆盖不全", review.missing_query)
+            status = "partial"
+        refs = list(dict.fromkeys(a.source for a in claims))
+        rows = [self.rows[i - 1] for i in refs]
+        prefix = {
+            "partial": "仅找到下列部分依据，其余条件待确认。\n",
+            "conflict": "现行资料存在冲突，请核实以下条款。\n",
+        }.get(status, "")
+        answer = prefix + "\n".join(
+            f"{a.text.rstrip('。')} [{refs.index(a.source) + 1}]。" for a in claims
+        )
+        return self.output(
+            status, answer, rows, f"{len(claims)} 项通过引文与模型复核", "qwen"
+        )
+
+    def local(self):
+        q = self.query
+        if not q:
+            return self.output(
+                "need_clarification",
+                "请补充具体对象和需要查询的事项。",
+                [],
+                "等待补充条件",
+            )
+        ranked = self.search(q)
+        if (
+            not ranked
+            or ranked[0]["relevance"] < 0.28
+            or (ranked[0]["overlap"] < 0.4 and ranked[0]["relevance"] < 0.6)
+        ):
+            return self.output(
+                "no_evidence",
+                "在当前可查资料中没有找到充分依据，请补充问题或提交反馈。",
+                [],
+                "本地未命中",
+            )
+        rows = [
+            r
+            for r in ranked
+            if r["relevance"] >= 0.24
+            and (r["overlap"] >= 0.26 or r["relevance"] >= 0.48)
+        ][:4]
+        exact = [r for r in rows if r["overlap"] == 1]
+        if exact and not re.search("和|与|及|、|，|,|同时|还有|以及", q):
+            rows = exact
+        if not rows:
+            return self.output(
+                "no_evidence", "当前没有可核实的依据。", [], "本地未命中"
+            )
+        conflict = local_conflict(q, rows)
+        text = ("可能有冲突，建议核对下列原文。\n" if conflict else "") + "\n\n".join(
+            f"{r['body']} [{i}]" for i, r in indexed(rows)
+        )
+        return self.output(
+            "conflict" if conflict else "extract",
+            text,
+            rows,
+            "展示授权原文，未使用生成结论",
+            "extract",
+        )
 
 
-def respond(s):
+def begin(s):
     guard(s)
-    q = s["query"]
-    rows = s["rows"]
-    trace = s["trace"].copy()
-    if not q:
-        return dict(
-            answer="请补充想查询的事项，例如住宿上限或报销材料。",
-            status="need_clarification",
-        )
-    if not rows:
-        return dict(
-            answer="在当前可查的资料中未找到依据。请调整问题或提交资料补充建议。",
-            status="no_evidence",
-        )
-    source = "\n".join(r["body"] for r in rows)
-    text = "\n\n".join(f"{r['body']} [{i}]" for i, r in enumerate(rows, 1))
-    if (
-        "住宿" in q
-        and not ("超标" in q and not re.search("上海|杭州|北京|广州|深圳|上限|费用", q))
-        and "普通员工" in source
-        and "部门负责人" in source
-        and not re.search("普通员工|部门负责人", q)
-    ):
-        return dict(
-            answer="请问是普通员工还是部门负责人？", status="need_clarification"
-        )
-    if "住宿" in q:
-        amounts = set()
-        for row in rows:
-            for who in ["普通员工", "部门负责人"]:
-                if who in q:
-                    amounts.update(
-                        re.findall(who + r"[^。；\n\d]{0,20}(\d+)元", row["body"])
-                    )
-        if len(amounts) > 1:
-            return dict(
-                answer="现行规定存在冲突，请联系制度负责人核实。\n\n" + text,
-                status="conflict",
-            )
-    missing = [
-        k for k in ["材料", "超标", "申请", "故障"] if k in q and k not in source
-    ]
-    if missing:
-        return dict(
-            answer="未找到以下部分的依据："
-            + "、".join(missing)
-            + "。已查到的原文如下。\n\n"
-            + text,
-            status="partial",
-        )
-    try:
-        if not s.get("cloud_requested") or (
-            s["previous"] and q != s["question"] and not s.get("prior_cloud")
-        ):
-            raise provider.Unavailable("仅限内网")
-        guard(s, True)
-        content, usage = provider.generate(q, rows, s["rid"], lambda: guard(s, True))
-        guard(s, True)
-        if provider.verified(content, rows):
-            return dict(
-                answer=content,
-                status="answered",
-                usage=usage,
-                trace=trace + ["千问生成 · 引用已检查"],
-            )
-        reason = "生成引用未通过校验"
-    except provider.Unavailable as e:
-        reason = str(e)
+    t = Turn(s)
     return dict(
-        answer=text, status="extract", trace=trace + [reason + " · 展示授权原文"]
+        turn=t,
+        route="decide"
+        if s.get("cloud_requested") and os.getenv("DASHSCOPE_API_KEY")
+        else "local",
     )
+
+
+def execute(method):
+    def node(s):
+        t = s["turn"]
+        try:
+            return getattr(t, method)()
+        except provider.Unavailable as exc:
+            t.fallback = str(exc)
+            t.events.append(str(exc) + " · 转本地")
+            t.query = rewrite(s["question"], s.get("previous", ""))
+            return dict(route="local")
+
+    return node
 
 
 builder = StateGraph(State)
-for name, fn in [("plan", plan), ("retrieve", retrieve), ("respond", respond)]:
-    builder.add_node(name, fn)
-builder.add_edge(START, "plan")
-builder.add_edge("plan", "retrieve")
-builder.add_edge("retrieve", "respond")
-builder.add_edge("respond", END)
+builder.add_node("start", begin)
+builder.add_edge(START, "start")
+for name in ["decide", "verify", "local"]:
+    builder.add_node(name, execute(name))
+for src in ["start", "decide", "verify", "local"]:
+    builder.add_conditional_edges(
+        src,
+        lambda s: s["route"],
+        {"decide": "decide", "verify": "verify", "local": "local", "end": END},
+    )
 graph = builder.compile()
