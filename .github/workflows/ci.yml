@@ -1,0 +1,63 @@
+name: EnterpriseMind verification
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: reviewer
+          POSTGRES_DB: em_ci
+          POSTGRES_PASSWORD: disposable_ci_only
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U reviewer -d em_ci"
+          --health-interval 5s --health-timeout 4s --health-retries 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check --select F backend scripts tests evals
+      - run: npm ci && npm run build
+        working-directory: frontend
+      - run: python scripts/download_model.py
+      - run: python -m pytest -q
+      - name: PostgreSQL migration and regression
+        env:
+          DATABASE_URL: postgresql+psycopg://reviewer:disposable_ci_only@localhost:5432/em_ci
+          TEST_DATABASE_URL: postgresql+psycopg://reviewer:disposable_ci_only@localhost:5432/em_ci
+        run: |
+          python -m alembic upgrade head
+          python -m pytest -q
+      - run: |
+          python -m evals.run
+          python -c "import json; s=json.load(open('evals/report.json'))['summary']; assert s['passed']==s['total']==50"
+      - name: Compose smoke test with temporary credentials
+        run: |
+          export DB_OWNER_PASSWORD=$(openssl rand -hex 24)
+          export APP_DB_PASSWORD=$(openssl rand -hex 24)
+          export ADMIN_PASSWORD=$(openssl rand -hex 24)
+          export HTTPS_PORT=8443
+          mkdir -p deploy/tls
+          openssl req -x509 -nodes -newkey rsa:2048 -keyout deploy/tls/privkey.pem -out deploy/tls/fullchain.pem -days 1 -subj '/CN=localhost' -addext 'subjectAltName=DNS:localhost'
+          docker compose config -q
+          docker compose build api
+          docker compose up -d --no-build
+          curl --retry 20 --retry-connrefused --retry-delay 3 --cacert deploy/tls/fullchain.pem -fsS https://localhost:8443/health/ready
+          python scripts/container_smoke.py
+          docker compose down

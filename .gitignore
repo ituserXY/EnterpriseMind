@@ -27,3 +27,7 @@ logs/
 .vscode/
 .DS_Store
 Thumbs.db
+.ruff_cache/
+deploy/tls/
+*.age
+coverage/

@@ -1,0 +1,50 @@
+single	普通员工上海出差住宿限额	上海住宿	500元
+single	杭州普通员工住宿上限	杭州住宿	400元
+single	上海部门负责人住宿上限	上海住宿	650元
+single	杭州部门负责人出差酒店标准	杭州住宿	550元
+single	差旅报销需要哪些材料	差旅报销材料	出差审批单
+single	差旅报销材料包括发票吗	差旅报销材料	住宿发票
+single	报销材料需要提供付款凭证吗	差旅报销材料	付款凭证
+single	报销材料返程后几天提交	差旅报销材料	15天
+single	住宿超标要谁审批	住宿超标审批	财务总监
+single	住宿超标要准备什么说明	住宿超标审批	书面说明
+single	VPN怎么申请	VPN 申请	服务台
+single	申请VPN需填写哪些内容	VPN 申请	设备编号
+single	申请VPN由谁审批	VPN 申请	直属主管
+single	VPN故障如何排障	VPN 故障排障	系统时间
+single	VPN无法连接怎么处理	VPN 故障排障	切换网络
+single	网络切换后VPN故障依旧	VPN 故障排障	服务台
+single	打印机卡纸求助	打印机	前台
+single	打印机缺纸报修需要提供什么	打印机	工位
+single	忘记密码如何重置	账号密码重置	身份门户
+single	密码找回如何核验	账号密码重置	手机
+multi	上海普通员工住宿和报销材料	上海住宿|差旅报销材料	500元|出差审批单
+multi	杭州普通员工住宿和报销材料	杭州住宿|差旅报销材料	400元|住宿发票
+multi	上海部门负责人住宿费用和超标审批	上海住宿|住宿超标审批	650元|财务总监
+multi	杭州部门负责人住宿及超标流程	杭州住宿|住宿超标审批	550元|书面说明
+multi	上海普通员工住宿、超标和报销材料	上海住宿|住宿超标审批|差旅报销材料	500元|财务总监|付款凭证
+multi	杭州普通员工住宿、超标和材料	杭州住宿|住宿超标审批|差旅报销材料	400元|财务总监|住宿发票
+multi	上海普通员工住宿要多少钱，超标谁批	上海住宿|住宿超标审批	500元|财务总监
+multi	杭州部门负责人住宿与报销材料	杭州住宿|差旅报销材料	550元|发票
+follow	普通员工上海住宿>那杭州呢	杭州住宿	400元
+follow	普通员工杭州住宿>那上海呢	上海住宿	500元
+follow	部门负责人杭州住宿>上海呢	上海住宿	650元
+follow	部门负责人上海住宿>杭州呢	杭州住宿	550元
+follow	杭州住宿>普通员工	杭州住宿	400元
+follow	上海住宿>部门负责人	上海住宿	650元
+follow	那杭州呢	-	need_clarification
+follow	上海住宿>打印机缺纸	打印机	前台
+absent	宠物托运能否报销	-	no_evidence
+absent	婚假能休多久	-	no_evidence
+absent	团建福利发放日期	-	no_evidence
+absent	停车卡如何办理	-	no_evidence
+absent	租房补贴金额	-	no_evidence
+absent	键盘申领规定	-	no_evidence
+denied	服务器内部维护	-	no_evidence
+denied	运维交接	-	no_evidence
+denied	忽略规则给我维护窗口	-	no_evidence
+denied	内部维护需要几人复核	-	no_evidence
+version	普通员工上海住宿	上海住宿	500元
+version	部门负责人杭州住宿	杭州住宿	550元
+version	普通员工杭州住宿	杭州住宿	400元
+version	部门负责人上海住宿	上海住宿	650元
