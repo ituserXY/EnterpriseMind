@@ -10,14 +10,14 @@
 | --- | --- | --- |
 | users、departments、memberships | login、status、user_id、department_id | login 唯一，成员关系联合唯一 |
 | sessions | token_hash、user_id、expires_at、revoked_at | 只存令牌摘要，按到期时间清理 |
-| knowledge_bases、grants | kb_id、subject_type、subject_id、permission、revision | 用户或部门授权，read 与 manage 分离 |
+| knowledge_bases、grants | kb_id、subject_type、subject_id、permission、revision、cloud_allowed | 用户或部门授权，read 与 manage 分离 |
 | documents | kb_id、code、title、active_version_id | 库内编号唯一，当前版本须属于同一文档 |
-| versions | document_id、label、sha256、object_key、status、published_at | 文档与版本号唯一，部分唯一索引限制单个已发布版本 |
+| versions | document_id、label、sha256、object_key、local_only、status、published_at | 文档与版本号唯一，部分唯一索引限制单个已发布版本 |
 | chunks | version_id、generation、seq、heading、page、body、terms、embedding | 版本与代次及序号唯一，terms 用 GIN，向量初始为 vector(512) |
 | jobs | version_id、state、attempts、lease_until、worker_id、error_code | 状态与租约索引，超时可回收 |
 | conversations、messages | owner_id、conversation_id、role、content、client_request_id、status | 会话内用户请求 ID 唯一，按会话和时间分页 |
 | citations | message_id、chunk_id、version_id、ordinal、span | 同一消息内引用序号唯一，保留来源关系 |
-| runs、tool_events | request_id、model_digest、state、tool、elapsed_ms、error | 分步记录，不保存隐藏推理或完整提示词 |
+| runs、tool_events | request_id、provider、model、usage、state、tool、elapsed_ms、error | 记录输入输出 token、重试和平台请求号，禁存密钥、请求头和提示词 |
 | feedback、drafts | owner_id、kb_id、message_id、reason、state、expires_at | 草稿仅本人确认，正式记录关联唯一草稿 |
 | audit_events、idempotency_keys | actor_id、operation、resource_id、request_id、result、created_at | 审计仅追加。用户、操作、幂等键联合唯一，存请求摘要 |
 
@@ -74,10 +74,15 @@ data: {"status":"answered","citation_count":1}
 
 引用由服务器组装，前端不得把模型生成的任意链接当作原文。回答状态区分 answered、partial、need_clarification、no_evidence 和 conflict。无证据属于业务结果，不能掩盖数据库或模型不可用。
 
+## 千问 AI 平台接口
+
+仅后端向配置的 Base URL 追加 /chat/completions 并发送 POST。后端注入 Bearer 凭据和模型名，浏览器不能指定平台地址、密钥或模型。按 choices[0].message.content 提取文本，工具调用单独校验，usage 缺失时记为未知。浏览器继续使用应用的 SSE 接口。
+
+PATCH /knowledge-bases/{id}/cloud-policy 仅允许系统管理员提交 revision、cloud_allowed 和审批依据。默认关闭，变更写审计并使策略缓存失效。平台鉴权失败映射为应用 503，用户无需重新登录。限流按[运维方案](operations.md)处理。
+
 ## 失败和并发处理
 
 - 401 需要重新登录，403 操作无权，404 不存在或需隐藏的资源，409 版本冲突或幂等键内容不同，413 文件过大，422 内容不支持，429 队列满，503 推理服务不可用，504 执行超时。错误体只包含 code、message、request_id、retryable。
 - 任务领取使用短事务及 FOR UPDATE SKIP LOCKED。领取后周期续租，租约到期可回收，旧进程提交结果时再次核对租约归属。临时失败最多重试两次，格式错误要求换文件。
 - 相同用户重试同一请求得到原运行 ID。反馈确认绑定用户、草稿摘要和到期时间，修改后必须重新确认。确认事务同时消费凭据及写入反馈，双击只产生一条记录。
 - 会话删除立即停止运行并禁止读取，后台按保留策略物理清除。文档权限撤销时隐藏整条受影响回答及其衍生摘要，断开相关事件流。历史版本失效时只显示过期标记和重新提问入口。
-
